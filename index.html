@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Click contest</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        #clickButton,
+        #resetButton {
+            font-size: 24px;
+            padding: 20px 40px;
+            margin: 10px;
+            cursor: pointer;
+        }
+
+        #clickButton:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        #score,
+        #time,
+        #highScore {
+            font-size: 20px;
+            margin: 10px 0;
+        }
+
+        table {
+            margin: 20px auto;
+            border-collapse: collapse;
+            width: 60%;
+        }
+
+        th,
+        td {
+            border: 1px solid #333;
+            padding: 8px 12px;
+        }
+
+        th {
+            background-color: #eee;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Click contest</h1>
+    <p>Click as many times as possible in 5 seconds !<br>Maximum 6 attempts</p>
+    <button id="clickButton">Click me !</button>
+    <p id="score">Score : 0</p>
+    <p id="time">Time remaining : 5s</p>
+    <p id="highScore">Best score : 0</p>
+
+    <h2>History</h2>
+    <table id="scoreTable">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Score</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Les tentatives apparaîtront ici -->
+        </tbody>
+    </table>
+    <button id="resetButton">Reset</button>
+
+    <script>
+        const clickButton = document.getElementById('clickButton');
+        const resetButton = document.getElementById('resetButton');
+        const scoreDisplay = document.getElementById('score');
+        const timeDisplay = document.getElementById('time');
+        const highScoreDisplay = document.getElementById('highScore');
+        const scoreTableBody = document.querySelector('#scoreTable tbody');
+
+        let score = 0;
+        let timeLeft = 5;
+        let gameStarted = false;
+
+        // Charger le meilleur score et l'historique depuis le localStorage
+        let highScore = localStorage.getItem('highScore') || 0;
+        highScoreDisplay.textContent = "Best score : " + highScore;
+
+        let history = JSON.parse(localStorage.getItem('history')) || [];
+        renderTable();
+
+        clickButton.addEventListener('click', () => {
+            if (history.length >= 6) {
+                alert("You have reached the maximum of 6 attempts!");
+                clickButton.disabled = true;
+                return;
+            }
+
+            if (!gameStarted) {
+                startGame();
+            }
+            score++;
+            scoreDisplay.textContent = "Score : " + score;
+        });
+
+        resetButton.addEventListener('click', () => {
+            if (gameStarted) {
+                alert("The game is in progress. Wait for the end of the countdown to reset!");
+                return;
+            }
+            if (confirm("Are you sure you want to reset the entire history and the best score?")) {
+                localStorage.removeItem('highScore');
+                localStorage.removeItem('history');
+                highScore = 0;
+                history = [];
+                score = 0;
+                timeLeft = 5;
+                scoreDisplay.textContent = "Score : 0";
+                timeDisplay.textContent = "Time remaining : 5s";
+                highScoreDisplay.textContent = "Best score : 0";
+                clickButton.disabled = false;
+                renderTable();
+            }
+        });
+
+        function startGame() {
+            gameStarted = true;
+            const timer = setInterval(() => {
+                timeLeft--;
+                timeDisplay.textContent = "Time remaining : " + timeLeft + "s";
+
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    gameStarted = false;
+                    alert("Temps écoulé ! Votre score : " + score);
+
+                    // Save the best score
+                    if (score > highScore) {
+                        highScore = score;
+                        localStorage.setItem('highScore', highScore);
+                        highScoreDisplay.textContent = "Best score : " + highScore;
+                        alert("New best score!");
+                    }
+
+                    // Add to the attempts table
+                    history.push(score);
+                    localStorage.setItem('history', JSON.stringify(history));
+                    renderTable();
+
+                    // Reset the score and time
+                    score = 0;
+                    timeLeft = 5;
+                    scoreDisplay.textContent = "Score : 0";
+                    timeDisplay.textContent = "Time remaining : 5s";
+
+                    // Check if we have reached 6 attempts
+                    if (history.length >= 6) {
+                        alert("You have reached the maximum of 6 attempts!");
+                        clickButton.disabled = true;
+                    }
+                }
+            }, 1000);
+        }
+
+        function renderTable() {
+            scoreTableBody.innerHTML = "";
+            history.forEach((s, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td>${index + 1
+                    }</td><td>${s}</td>`;
+                scoreTableBody.appendChild(row);
+            });
+        }
+    </script>
+</body>
+
+</html>
